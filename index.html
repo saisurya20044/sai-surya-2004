@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Happy Birthday, Sneha</title>
-<meta name="claude:search" content="A three-scene birthday surprise with a 3D bunny in a garden, cake with candles, fireworks, balloons, floating hearts and birthday music. Tap through the scenes, tickle the bunny and blow out the candles. A birthday greeting card or e-card.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Pacifico&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0a2a;--ink:#3c2060;--card:#fffffff0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -15,7 +14,6 @@ main{position:relative;z-index:2;height:100%;overflow:hidden auto;display:flex;f
 main>*{flex:none;pointer-events:auto}
 .hide{display:none!important}
 
-/* upgraded attractive speech bubble */
 #bubble{
   position:relative;
   background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,244,251,.95));
@@ -52,7 +50,7 @@ h1 .w{display:inline-block;white-space:nowrap;margin:0 .14em}
 h1 i{display:inline-block;font-style:normal;animation:hop 1.2s infinite}
 h1 i:nth-child(3n){color:#8a4fe0}h1 i:nth-child(3n+1){color:#1f8fd6}
 @keyframes hop{40%{transform:translateY(-12px) rotate(6deg)}}
-#who{font:2rem Pacifico,cursive;color:#fff;text-shadow:0 2px 8px #7b3fa0aa}
+#who{font:2rem Pacifico,cursive;color:#fff;text-shadow:0 2px 10px #7b3fa0cc}
 #sign{font:clamp(1.4rem,5.5vw,2.1rem)/1.7 Pacifico,cursive;background:var(--card);padding:10px 26px;border-radius:24px;animation:write 3s both;border:2px solid #ffb3d4}
 @keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 #sky,#fx{position:fixed;inset:0;pointer-events:none}
@@ -106,20 +104,29 @@ const $=id=>document.getElementById(id), R=(a,b)=>a+Math.random()*(b-a), pick=a=
 const body=document.body, bubble=$("bubble"), actor=$("actor"), go=$("go"), COL=["#ff5c9d","#b388ff","#6ec6ff","#ffb38a","#ffd54f"];
 let scene=1, run=0, typeTimer=null;
 
-/* sound: everything is synthesized, no files */
+/* richer music-box / electric-piano audio */
 let AC, out, muted=false;
 function tone(f,t,d,type="triangle",v=.12,to){
   if(!AC)return; const o=AC.createOscillator(), g=AC.createGain(), s=AC.currentTime+t;
   o.type=type; o.frequency.setValueAtTime(f,s); if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);
-  g.gain.setValueAtTime(v,s); g.gain.exponentialRampToValueAtTime(.001,s+d);
-  o.connect(g).connect(out); o.start(s); o.stop(s+d);
+  g.gain.setValueAtTime(.0001,s); g.gain.linearRampToValueAtTime(v,s+.015); g.gain.exponentialRampToValueAtTime(.0008,s+d);
+  o.connect(g).connect(out); o.start(s); o.stop(s+d+.02);
 }
-const boing=()=>tone(160,0,.45,"sine",.3,720), bonk=()=>tone(280,0,.18,"square",.12,95), ding=()=>{tone(880,0,.15);tone(1320,.09,.25)}, popS=()=>tone(600,0,.12,"square",.1,90);
+function chime(f,t,d){
+  tone(f,t,d*1.35,"sine",.085);
+  tone(f*2,t,d*.75,"triangle",.025);
+  tone(f/2,t,d*1.1,"sine",.032);
+}
+const boing=()=>tone(160,0,.42,"sine",.26,720),
+      bonk=()=>tone(280,0,.18,"square",.1,95),
+      ding=()=>{tone(880,0,.16,"sine",.09);tone(1320,.08,.26,"sine",.08)},
+      purr=()=>tone(520,0,.22,"sine",.07,660),
+      popS=()=>tone(600,0,.12,"square",.09,90);
 function song(){
   const n=[392,392,440,392,523,494, 392,392,440,392,587,523, 392,392,784,659,523,494,440, 698,698,659,523,587,523],
         l=[.75,.25,1,1,1,2, .75,.25,1,1,1,2, .75,.25,1,1,1,1,2, .75,.25,1,1,1,2];
-  let t=0; n.forEach((f,i)=>{const d=l[i]*.48; tone(f,t,d*1.1,"triangle",.07); tone(f/2,t,d,"sine",.035); t+=d});
-  setTimeout(song,(t+1.2)*1000);
+  let t=0; n.forEach((f,i)=>{const d=l[i]*.5; chime(f,t,d); t+=d});
+  setTimeout(song,(t+1.4)*1000);
 }
 function startAudio(){
   if(AC){AC.resume();return}
@@ -132,7 +139,7 @@ $("mute").onclick=()=>{
 };
 addEventListener("click",e=>{if(e.target.id!=="mute")startAudio()},true);
 
-/* pre-rendered lightweight flower sprites for smooth 60fps bursts */
+/* lightweight pre-rendered flower sprites */
 const flowerPalettes=[
   ["#ff6fa5","#ffc2d9","#ffe066"],
   ["#ff9f43","#ffd3a5","#fff1c1"],
@@ -153,7 +160,7 @@ const flowerSprites=flowerPalettes.map(([petal,inner,center])=>{
   return c;
 });
 
-/* confetti, fireworks, hearts, and smooth flowers */
+/* confetti, fireworks, hearts, stars, and smooth flowers */
 const cv=$("fx"), cx=cv.getContext("2d"); let P=[];
 const size=()=>{cv.width=innerWidth;cv.height=innerHeight}; size(); addEventListener("resize",size);
 function burst(x,y,n,k="c"){
@@ -192,20 +199,40 @@ function burst(x,y,n,k="c"){
 })();
 const party=()=>{[.15,.5,.85].forEach(x=>burst(innerWidth*x,innerHeight*.6,45))};
 
-/* daylight sky, evening for the finale */
-const SKY=[["#74b9ee","#c4e6fb","#fff1da"],["#5aaeea","#b5e0fa","#f4f9e8"],["#3a4180","#c77a92","#ffcf9a"]];
-const bg=$("bg"),b=bg.getContext("2d"),CL=Array.from({length:9},()=>[Math.random(),R(.05,.32),R(50,110)]);
-let painted="";
-(function back(){
- const w=innerWidth,h=innerHeight,key=[w,h,scene].join();
- if(key!=painted){painted=key;bg.width=w;bg.height=h;
-  const g=b.createLinearGradient(0,0,0,h*.55);SKY[scene-1].forEach((c,i)=>g.addColorStop(i/2,c));b.fillStyle=g;b.fillRect(0,0,w,h);
-  for(const[x,y,r]of CL)for(let i=0;i<14;i++){const u=Math.sin(i/13*Math.PI),px=x*w+(i-7)*r*.2,py=y*h-u*r*.3+(i%3)*7,q=r*(.25+.3*u),c=b.createRadialGradient(px,py,0,px,py,q);
-   c.addColorStop(0,scene==3?"#ffd9d055":"#ffffffa0");c.addColorStop(1,"#ffffff00");b.fillStyle=c;b.fillRect(px-q,py-q,q*2,q*2)}}
+/* sky with twinkling stars + crescent moon in Scene 3 */
+const SKY=[["#74b9ee","#c4e6fb","#fff1da"],["#5aaeea","#b5e0fa","#f4f9e8"],["#191d4d","#5c4382","#e89d8b"]];
+const bg=$("bg"),b=bg.getContext("2d");
+const CL=Array.from({length:9},()=>[Math.random(),R(.06,.32),R(50,110)]);
+const STARS=Array.from({length:65},()=>[Math.random(),R(.02,.46),R(.8,2.2),R(0,6.28)]);
+let bgW=0,bgH=0;
+(function back(ms){
+ const w=innerWidth,h=innerHeight,t=ms/1000;
+ if(w!=bgW||h!=bgH){bgW=w;bgH=h;bg.width=w;bg.height=h}
+ const g=b.createLinearGradient(0,0,0,h*.6);
+ SKY[scene-1].forEach((c,i)=>g.addColorStop(i/2,c));
+ b.fillStyle=g; b.fillRect(0,0,w,h);
+ if(scene==3){
+   for(const[sx,sy,sr,ph]of STARS){
+     const al=.35+.65*Math.abs(Math.sin(t*1.6+ph));
+     b.fillStyle=`rgba(255,250,220,${al.toFixed(2)})`;
+     b.beginPath(); b.arc(sx*w,sy*h,sr,0,6.283); b.fill();
+   }
+   const mx2=w*.15, my2=h*.14, mr=Math.min(w,h)*.048;
+   const mg=b.createRadialGradient(mx2,my2,mr*.5,mx2,my2,mr*3.2);
+   mg.addColorStop(0,"rgba(255,244,196,.38)"); mg.addColorStop(1,"rgba(255,244,196,0)");
+   b.fillStyle=mg; b.beginPath(); b.arc(mx2,my2,mr*3.2,0,6.283); b.fill();
+   b.fillStyle="#fff6cc"; b.beginPath(); b.arc(mx2,my2,mr,0,6.283); b.fill();
+   b.fillStyle="#24275b"; b.beginPath(); b.arc(mx2+mr*.36,my2-mr*.16,mr*.86,0,6.283); b.fill();
+ }
+ for(const[x,y,r]of CL)for(let i=0;i<14;i++){
+   const u=Math.sin(i/13*Math.PI),px=x*w+(i-7)*r*.2,py=y*h-u*r*.3+(i%3)*7,q=r*(.25+.3*u),c=b.createRadialGradient(px,py,0,px,py,q);
+   c.addColorStop(0,scene==3?"#ffb9c833":"#ffffffa0"); c.addColorStop(1,"#ffffff00");
+   b.fillStyle=c; b.fillRect(px-q,py-q,q*2,q*2);
+ }
  requestAnimationFrame(back);
-})();
+})(0);
 
-/* natural floating balloons — pop into smooth flowers! */
+/* natural floating balloons — pop into smooth flowers */
 const bCol=["#f472b6","#a78bfa","#60a5fa","#fb923c","#facc15","#f87171","#34d399"];
 for(let i=0;i<10;i++){
   const wrap=document.createElement("div"), bl=document.createElement("div"), scale=R(.72,1.12);
@@ -225,8 +252,8 @@ for(let i=0;i<10;i++){
   $("sky").append(wrap);
 }
 
-/* interactive bunny state (hold/drag & bonk) */
-let mode="smile",talk=0,mx=0,my=0,poke=-1e4,bonkAt=-1e4,moved=-1e4;
+/* interactive bunny state (hold/drag, bonk, and head petting) */
+let mode="smile",talk=0,mx=0,my=0,poke=-1e4,bonkAt=-1e4,petAt=-1e4,moved=-1e4,lastPetX=0,petDist=0;
 let holdingBun=false, dragX=0, dragY=0, grabStartX=0, grabStartY=0, grabTimer=null, didDrag=false;
 function mouthFill(m){mode=m;talk=performance.now()+1600}
 function anim(c){actor.classList.remove("jump","enter","dance","shake","happy");void actor.offsetWidth;if(c)actor.classList.add(...c.split(" "))}
@@ -237,6 +264,16 @@ addEventListener("pointermove",e=>{
     if(Math.hypot(dx,dy)>8)didDrag=true;
     dragX=Math.max(-2.6,Math.min(2.6,dx/75));
     dragY=Math.max(-1.0,Math.min(2.0,-dy/75));
+  } else {
+    const r=actor.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.top+r.height*.48){
+      petDist+=Math.abs(e.clientX-lastPetX);
+      if(petDist>95){
+        petDist=0; petAt=performance.now(); purr();
+        burst(e.clientX,e.clientY,5,"h");
+      }
+    }
+    lastPetX=e.clientX;
   }
 });
 
@@ -248,11 +285,9 @@ ren.domElement.style.cssText="position:fixed;left:0;top:0;pointer-events:none";
 document.body.insertBefore(ren.domElement,$("sky"));
 const W=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,60);
 
-/* procedural soft fur texture + bump map */
 function makeFurTex(baseHex, streakHex){
   const c=document.createElement("canvas"); c.width=c.height=256;
-  const g=c.getContext("2d");
-  g.fillStyle=baseHex; g.fillRect(0,0,256,256);
+  const g=c.getContext("2d"); g.fillStyle=baseHex; g.fillRect(0,0,256,256);
   for(let i=0;i<2800;i++){
     const x=Math.random()*256, y=Math.random()*256, len=6+Math.random()*10;
     g.strokeStyle=i%3?streakHex:"rgba(255,255,255,0.14)";
@@ -265,17 +300,13 @@ function makeFurTex(baseHex, streakHex){
 }
 function makeFurBump(){
   const c=document.createElement("canvas"); c.width=c.height=256;
-  const g=c.getContext("2d");
-  g.fillStyle="#808080"; g.fillRect(0,0,256,256);
+  const g=c.getContext("2d"); g.fillStyle="#808080"; g.fillRect(0,0,256,256);
   for(let i=0;i<2800;i++){
-    const x=Math.random()*256, y=Math.random()*256, len=5+Math.random()*9;
-    const v=110+Math.floor(Math.random()*45);
+    const x=Math.random()*256, y=Math.random()*256, len=5+Math.random()*9, v=110+Math.floor(Math.random()*45);
     g.strokeStyle=`rgb(${v},${v},${v})`; g.lineWidth=1;
     g.beginPath(); g.moveTo(x,y); g.lineTo(x+(Math.random()-.5)*3,y+len); g.stroke();
   }
-  const tex=new T.CanvasTexture(c);
-  tex.wrapS=tex.wrapT=T.RepeatWrapping; tex.repeat.set(2,2);
-  return tex;
+  const tex=new T.CanvasTexture(c); tex.wrapS=tex.wrapT=T.RepeatWrapping; tex.repeat.set(2,2); return tex;
 }
 function makeIrisTex(){
   const c=document.createElement("canvas"); c.width=c.height=128;
@@ -284,8 +315,7 @@ function makeIrisTex(){
   gr.addColorStop(0,"#3a215c"); gr.addColorStop(.45,"#6d44a8"); gr.addColorStop(.82,"#8f67cc"); gr.addColorStop(1,"#2f1a4d");
   g.fillStyle=gr; g.fillRect(0,0,128,128);
   for(let i=0;i<40;i++){
-    const a=i/40*Math.PI*2;
-    g.strokeStyle="rgba(255,255,255,0.12)"; g.lineWidth=1.5;
+    const a=i/40*Math.PI*2; g.strokeStyle="rgba(255,255,255,0.12)"; g.lineWidth=1.5;
     g.beginPath(); g.moveTo(64+Math.cos(a)*18,64+Math.sin(a)*18); g.lineTo(64+Math.cos(a)*58,64+Math.sin(a)*58); g.stroke();
   }
   const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding; return tex;
@@ -305,7 +335,7 @@ const fur=plush("#e8be98","rgba(182,126,84,0.22)",.96);
 const white=plush("#fbf4ec","rgba(210,192,175,0.25)",.95);
 const pink=mat("#f38ca6",.65),dark=mat("#1c1118",.15),lip=mat("#9c3352",.55),gold=mat("#f7ca57",.32,{metalness:.55}),violet=mat("#8e64e6",.45,{metalness:.1});
 const eyeW=mat("#fff",.12,{clearcoat:.6}),iris=new T.MeshPhysicalMaterial({map:makeIrisTex(),roughness:.12,clearcoat:1,clearcoatRoughness:.08});
-const blush=mat("#f57c98",.8,{transparent:true,opacity:.42}),glint=new T.MeshBasicMaterial({color:0xffffff});
+const blushMat=mat("#ff6f94",.8,{transparent:true,opacity:.42}),glint=new T.MeshBasicMaterial({color:0xffffff});
 
 W.fog=new T.Fog(0xfff1da,16,42);
 const hemi=new T.HemisphereLight(0xe4f3ff,0x5f8540,.95), sun=new T.DirectionalLight(0xfff1d6,1.5);
@@ -321,29 +351,39 @@ for(const s of[-1,1])add(bun,ball,violet,s*.19,-.2,.57,.2,.13,.08).rotation.z=s*
 add(bun,ball,gold,0,-.2,.63,.09);
 const[AL,AR]=[-1,1].map(s=>{const a=grp(bun,s*.56,-.38);add(a,ball,fur,0,-.34,0,.2,.44,.2);add(a,ball,white,0,-.72,0,.21);return a});
 const head=grp(bun,0,-.1);
-add(head,ball,fur,0,.75,0,.88,.77,.79);
-const nose=add(head,ball,pink,0,.66,.87,.115,.085,.075),eyes=grp(head,0,.92),joy=grp(head,0,.9,.8),pupils=[];
+add(head,ball,fur,0,.75,0,.89,.77,.8);
+const nose=add(head,ball,pink,0,.65,.88,.11,.08,.075),eyes=grp(head,0,.92),joy=grp(head,0,.9,.8),pupils=[];
 for(const s of[-1,1]){const x=s*.31;
- add(head,ball,white,s*.22,.5,.66,.3,.23,.2);
- add(head,new T.BoxGeometry(1,1,1),eyeW,s*.052,.33,.81,.095,.14,.05);
+ add(head,ball,white,s*.21,.49,.68,.31,.23,.22);
+ add(head,new T.BoxGeometry(1,1,1),eyeW,s*.05,.32,.82,.09,.13,.05);
  for(const k of[-1,1])add(head,cyl(.006,.006,.4),white,s*.66,.5+k*.07,.7).rotation.z=Math.PI/2+s*k*.18;
  add(eyes,ball,eyeW,x,0,.67,.2,.23,.11);
  const p=grp(eyes,x);pupils.push(p);
  add(p,ball,iris,0,0,.75,.138,.158,.06);add(p,ball,dark,0,0,.795,.082,.098,.035);add(p,ball,glint,.05,.06,.84,.038);add(p,ball,glint,-.04,-.05,.835,.018);
  add(joy,arc(.14),dark,x);
  add(head,ball,mat("#9c6e53"),x,1.24,.61,.14,.026,.045).rotation.z=-s*.2;
- add(head,ball,blush,s*.61,.62,.55,.15,.09,.06).rotation.y=s*.7}
-const smile=add(head,arc(.13),lip,0,.3,.76);smile.rotation.z=Math.PI;
-const open=add(head,ball,lip,0,.19,.7);
+ add(head,ball,blushMat,s*.61,.62,.55,.16,.095,.06).rotation.y=s*.7}
+const smile=add(head,arc(.13),lip,0,.3,.77);smile.rotation.z=Math.PI;
+const open=add(head,ball,lip,0,.19,.71);
 const ears=[-1,1].map(s=>{const e=grp(head,s*.4,1.35,-.05);add(e,ball,fur,0,.38,0,.22,.49,.13);add(e,ball,pink,0,.4,.095,.11,.36,.06);const tip=grp(e,0,.7);add(tip,ball,fur,0,.24,0,.21,.42,.12);add(tip,ball,pink,0,.2,.09,.1,.28,.05);return{e,tip,s}});
 const hat=grp(head,0,1.72,.12);add(hat,new T.ConeGeometry(.28,.62,36),violet);add(hat,ball,gold,0,.36,0,.09);
 
-const cake=grp(bun,0,-1.1,1),flames=grp(cake),glow=new T.PointLight(0xff9a30,2,4);
-cake.scale.setScalar(.85);glow.position.set(0,.95,.2);cake.add(glow);
+/* cake + warm face glow + rising smoke wisps */
+const cake=grp(bun,0,-1.1,1),flames=grp(cake),glow=new T.PointLight(0xff9a30,2.4,5.5);
+cake.scale.setScalar(.85);glow.position.set(0,1.05,.25);cake.add(glow);
 add(cake,cyl(.74,.74,.06),gold,0,-.04);add(cake,cyl(.6,.6,.4),mat("#ff9cc4",.55),0,.19);add(cake,cyl(.62,.62,.1),mat("#fff2e0",.5),0,.42);
 for(let i=0;i<14;i++){const a=i/14*6.283;add(cake,ball,white,Math.cos(a)*.56,.47,Math.sin(a)*.56,.07)}
 const wax=mat("#8fe0ff",.45),fire=new T.MeshBasicMaterial({color:0xffc24a});
-for(const x of[-.25,0,.25]){add(cake,cyl(.035,.035,.3),wax,x,.6);add(flames,ball,fire,x,.85,0,.06,.12,.06)}
+const smokes=[];
+for(const x of[-.25,0,.25]){
+  add(cake,cyl(.035,.035,.3),wax,x,.6);
+  add(flames,ball,fire,x,.85,0,.06,.12,.06);
+  for(let k=0;k<3;k++){
+    const sm=new T.Mesh(ball,new T.MeshBasicMaterial({color:0xeeeeee,transparent:true,opacity:0}));
+    sm.position.set(x,.85,0); sm.scale.setScalar(.05); cake.add(sm);
+    smokes.push({m:sm,x,delay:k*.35});
+  }
+}
 
 /* softer natural garden */
 const GY=-1.96,dummy=new T.Object3D(),wind={value:0};
@@ -384,6 +424,14 @@ for(let x=-15;x<=15;x+=3.8){
 }
 many3(puffGeo,puffMat,treePuffs.length,(d,i)=>{const[x,y,z,r]=treePuffs[i];d.position.set(x,y,z);d.scale.set(r*R(.95,1.15),r*R(.82,1.0),r*R(.9,1.1))},i=>treePuffs[i][4]).castShadow=true;
 
+/* floating golden fireflies / sparkles */
+const fireflyMat=new T.MeshBasicMaterial({color:0xffe985,transparent:true,opacity:.85});
+const fireflies=Array.from({length:28},()=>({
+  m:add(W,new T.SphereGeometry(.045,8,6),fireflyMat,R(-7,7),R(-1,3.2),R(-5,2)),
+  bx:R(-6.5,6.5), by:R(-1.2,2.8), bz:R(-4.5,1.5), ph:R(0,6.28), sp:R(.4,1.1)
+}));
+fireflies.forEach(f=>f.m.castShadow=false);
+
 /* decorations + Happy Birthday poster */
 const party3=["#ff6fa5","#ffd23f","#5ec8f2","#b98cff","#ff8a4c"].map(c=>mat(c,.45,{side:T.DoubleSide}));
 const tri=new T.Shape();tri.moveTo(-.17,0);tri.lineTo(.17,0);tri.lineTo(0,-.36);
@@ -414,7 +462,7 @@ const hs=new T.Shape();hs.moveTo(0,-.9);hs.bezierCurveTo(-1.6,.1,-.8,1.3,0,.45);
 const hg=new T.ExtrudeGeometry(hs,{depth:.3,bevelSize:.16,bevelThickness:.16,bevelSegments:4});hg.center();
 const hearts=Array.from({length:12},(_,i)=>{const m=mat(i%2?"#ff4f93":"#a96bff",.35);m.emissive.copy(m.color).multiplyScalar(.25);const o=add(W,hg,m,(i%2?1:-1)*R(1.5,3.8),0,R(-1.6,.6),R(.13,.24));o.castShadow=false;return o});
 
-/* lifelike motion + drag/hold & bonk reactions */
+/* lifelike motion */
 let last,since=0,prev=0,dt=0,outAt=null,jumpAt=null,inAt=null,sized,box,nextBlink=2,blinkAt=-9,nextGaze=3,gx=0,gy=0,py=0;
 const S={},spr=(k,to,f=120,d=15)=>{const s=S[k]??={x:to,v:0};s.v+=((to-s.x)*f-s.v*d)*dt;s.x+=s.v*dt;return s.x},ease=x=>x*x*(3-2*x);
 (function frame(ms){
@@ -425,12 +473,13 @@ const S={},spr=(k,to,f=120,d=15)=>{const s=S[k]??={x:to,v:0};s.v+=((to-s.x)*f-s.
  const now=[actor.offsetLeft+main.offsetLeft,actor.offsetTop+main.offsetTop-main.scrollTop,actor.clientWidth,actor.clientHeight];
  box=box?box.map((v,i)=>v+(now[i]-v)*(1-Math.exp(-dt*7))):now;
  cam.setViewOffset(box[2],box[3],-box[0],-box[1],vw,vh);
- if(last!=scene){last=scene;since=t;const eve=scene==3;W.fog.color.set(["#fff1da","#f4f9e8","#e6a592"][scene-1]);sun.color.set(eve?"#ffb380":"#fff1d6");sun.intensity=eve?1:1.5;hemi.intensity=eve?.6:.95}
+ if(last!=scene){last=scene;since=t;const eve=scene==3;W.fog.color.set(["#fff1da","#f4f9e8","#61467d"][scene-1]);sun.color.set(eve?"#ffb380":"#fff1d6");sun.intensity=eve?.85:1.5;hemi.intensity=eve?.55:.95}
  cam.position.set(Math.sin(t*.35)*.35,1.5+Math.sin(t*.23)*.08,10.8+2.5*Math.exp(-(t-since)*1.6));cam.lookAt(0,.35,0);
  if(!has("out"))outAt=null;else outAt??=ms;
  if(!has("jump"))jumpAt=null;else jumpAt??=ms;
  if(!has("enter"))inAt=null;else inAt??=ms;
- const holding=on("cake"),dance=has("dance"),poked=ms-poke<900,bonked=ms-bonkAt<650,blow=outAt!==null&&ms-outAt<700,happy=has("happy")||poked;
+ const holding=on("cake"),dance=has("dance"),poked=ms-poke<900,bonked=ms-bonkAt<650,petted=ms-petAt<1100,blow=outAt!==null&&ms-outAt<700,happy=has("happy")||poked||petted;
+ blushMat.opacity=petted?.78:.42;
  const j=jumpAt===null?1:Math.min((ms-jumpAt)/1200,1),en=inAt===null?1:Math.min((ms-inAt)/1800,1);
  const u=Math.min(Math.max((j-.18)/.67,0),1),air=Math.sin(u*Math.PI),crouch=j<.18?Math.sin(j/.18*Math.PI):j>.85?Math.sin((j-.85)/.15*Math.PI):0;
  const hop=dance||poked?Math.abs(Math.sin(t*6))*.18:en<1?Math.abs(Math.sin(en*Math.PI*4))*.45*(1-en*.5):0;
@@ -444,17 +493,17 @@ const S={},spr=(k,to,f=120,d=15)=>{const s=S[k]??={x:to,v:0};s.v+=((to-s.x)*f-s.
  bun.position.set(bx,y+(sq-1)*1.9,0); bun.scale.set(2-sq,sq,2-sq);
  const c=(t-since)%8,tw=holding&&!blow&&!holdingBun&&c>6.5?(c-6.5)/1.5:0;
  bun.rotation.y=spr("ry",mx*.5+(holding?Math.sin(t*1.1)*.2:0)+(en<1?.6:0),50,12)+(ease(u<1?u:0)+ease(tw))*6.283;
- bun.rotation.z=spr("rz",holdingBun?Math.sin(t*9)*.18+dragX*-.18:bonked?Math.sin(t*32)*.26:dance?Math.sin(t*4.5)*.14:Math.sin(t*.8)*.015);
+ bun.rotation.z=spr("rz",holdingBun?Math.sin(t*9)*.18+dragX*-.18:bonked?Math.sin(t*32)*.26:petted?Math.sin(t*5)*.08:dance?Math.sin(t*4.5)*.14:Math.sin(t*.8)*.015);
  if(t>nextGaze){nextGaze=t+R(1.5,4);gx=R(-.4,.4);gy=R(-.2,.2)}
  const idle=ms-moved>2500,lx=idle?gx:mx,ly=idle?gy:my;
  const ex=spr("ex",lx*.08,220,24),ey=spr("ey",-ly*.06,220,24);
  pupils.forEach((p,i)=>p.position.set((i?.31:-.31)+ex+(bonked?Math.sin(t*28)*.03:0),ey,0));
- head.rotation.set(spr("hx",ly*.25+(blow?.35:0)+crouch*.2+(bonked?.28:0)),spr("hy",has("shake")?Math.sin(t*13)*.6:lx*.45,140,16),spr("hz",Math.sin(t*1.5)*.07+(poked?Math.sin(t*20)*.14:0)+(bonked?Math.sin(t*26)*.22:0)+(dance?Math.sin(t*4.5+1)*.12:0),140,14));
+ head.rotation.set(spr("hx",ly*.25+(blow?.35:0)+crouch*.2+(bonked?.28:0)+(petted?.12:0)),spr("hy",has("shake")?Math.sin(t*13)*.6:lx*.45,140,16),spr("hz",Math.sin(t*1.5)*.07+(poked?Math.sin(t*20)*.14:0)+(bonked?Math.sin(t*26)*.22:0)+(dance?Math.sin(t*4.5+1)*.12:0),140,14));
  if(t>nextBlink){blinkAt=t;nextBlink=t+(Math.random()<.2?.28:R(2,5))}
  const bk=(t-blinkAt)/.18;
  eyes.visible=!happy||blow||holdingBun||bonked; joy.visible=!eyes.visible;
  eyes.scale.y=bonked?.35:blow?.1:bk<1?1-Math.sin(bk*Math.PI)*.92:1;
- nose.scale.y=.085+(Math.sin(t*.9)>.7?Math.sin(t*16)*.012:0);
+ nose.scale.y=.08+(Math.sin(t*.9)>.7?Math.sin(t*16)*.012:0);
  chest.scale.set(.47+breath,.57+breath,.23+breath*2);
  tail.position.x=Math.sin(t*9)*(happy||dance||holdingBun?.14:.015);
  smile.visible=mode=="smile"&&!blow&&!poked&&!holdingBun&&!bonked; open.visible=!smile.visible;
@@ -469,9 +518,27 @@ const S={},spr=(k,to,f=120,d=15)=>{const s=S[k]??={x:to,v:0};s.v+=((to-s.x)*f-s.
  AL.rotation.set(spr("ax",holding?-1:0),0,spr("al",holding?.1:up?-2.3+(holdingBun?Math.sin(t*15)*.25:d):-.4));
  AR.rotation.set(S.ax.x,0,spr("ar",holding?-.1:up?2.3+(holdingBun?-Math.sin(t*15)*.25:d):2.35+Math.sin(t*7)*.3));
  feet.forEach((f,i)=>f.position.y=-1.75+(holdingBun?Math.sin(t*18+i*3.14)*.24:dance?Math.max(0,Math.sin(t*9+i*3.14))*.2:0));
+
  cake.visible=holding;hat.visible=on("hat");flames.visible=outAt===null||ms-outAt<450;
- glow.intensity=flames.visible?1.8+Math.sin(t*17)*.2+Math.random()*.2:0;
+ glow.intensity=flames.visible?2.2+Math.sin(t*17)*.25+Math.random()*.2:0;
  flames.children.forEach((f,i)=>{f.scale.y=.12+Math.sin(t*20+i*2)*.02;f.position.x=(i-1)*.25+(blow?.06:Math.sin(t*7+i)*.008)});
+ const smokeAge=outAt!==null?(ms-outAt)/1000:-1;
+ smokes.forEach(s=>{
+   const age=smokeAge-s.delay;
+   if(holding&&smokeAge>.35&&age>0&&age<2.4){
+     const k=age/2.4;
+     s.m.position.set(s.x+Math.sin(t*4+s.delay)*.08*k,.85+k*1.15,0);
+     s.m.scale.setScalar(.04+k*.14);
+     s.m.material.opacity=(1-k)*.48;
+   } else s.m.material.opacity=0;
+ });
+
+ fireflyMat.opacity=scene==3?.92:.35;
+ fireflies.forEach(f=>{
+   f.m.position.set(f.bx+Math.sin(t*f.sp+f.ph)*.6,f.by+Math.cos(t*f.sp*1.2+f.ph)*.45,f.bz);
+   const s=.7+.5*Math.sin(t*4+f.ph); f.m.scale.setScalar(s);
+ });
+
  flags.forEach((f,i)=>f.rotation.x=Math.sin(t*2.4+i*.5)*.3);
  poster.rotation.x=Math.sin(t*1.6)*.04;
  loons.forEach(([o,x,h],i)=>{o.position.x=x+Math.sin(t*.9+i)*.08;o.position.y=h+Math.sin(t*1.4+i*2)*.07});
@@ -482,7 +549,6 @@ const S={},spr=(k,to,f=120,d=15)=>{const s=S[k]??={x:to,v:0};s.v+=((to-s.x)*f-s.
 })(0);
 })()}catch(e){actor.textContent="🐰";actor.style.fontSize="9rem"}
 
-/* typewriter speech bubble */
 function say(t,m="open"){
   clearInterval(typeTimer);
   bubble.textContent="";
@@ -541,7 +607,6 @@ go.onclick=async()=>{
   $("wipe").classList.remove("on"); [scene1,scene2,scene3][scene-1]();
 };
 
-/* Hold & drag the bunny, OR tap/rapid-tap to bonk him */
 let taps=0, lastTap=0;
 actor.onpointerdown=(e)=>{
   if(scene==3&&e.clientY>actor.getBoundingClientRect().top+actor.clientHeight*.58)return;
@@ -557,9 +622,7 @@ actor.onpointerdown=(e)=>{
 function releaseBun(){
   clearTimeout(grabTimer);
   if(holdingBun){
-    holdingBun=false;
-    dragX=0; dragY=0;
-    boing();
+    holdingBun=false; dragX=0; dragY=0; boing();
     say(pick(["Phew! Back on the grass! 😅","Wheee! Do that again! 🤩"]),"smile");
   }
 }
@@ -582,7 +645,7 @@ function tickle(e){
     boing(); poke=now;
     burst(e.clientX||innerWidth/2,e.clientY||innerHeight/2,12,"h");
     if(++taps%5==0){party();say("OK OK, TICKLE OVERLOAD!! 🤣")}
-    else say(pick(["Hehehe, that tickles! 🤭","Hey! My ears! 😤","Boop! 👉","Hold me down to pick me up! ✋"]));
+    else say(pick(["Hehehe, that tickles! 🤭","Hey! My ears! 😤","Boop! 👉","Rub my head or hold me! ✋"]));
   }
 }
 actor.onclick=tickle;
