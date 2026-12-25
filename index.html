@@ -248,18 +248,69 @@ ren.domElement.style.cssText="position:fixed;left:0;top:0;pointer-events:none";
 document.body.insertBefore(ren.domElement,$("sky"));
 const W=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,60);
 
+/* procedural soft fur texture + bump map */
+function makeFurTex(baseHex, streakHex){
+  const c=document.createElement("canvas"); c.width=c.height=256;
+  const g=c.getContext("2d");
+  g.fillStyle=baseHex; g.fillRect(0,0,256,256);
+  for(let i=0;i<2800;i++){
+    const x=Math.random()*256, y=Math.random()*256, len=6+Math.random()*10;
+    g.strokeStyle=i%3?streakHex:"rgba(255,255,255,0.14)";
+    g.lineWidth=1+Math.random()*1.1;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+(Math.random()-.5)*4,y+len); g.stroke();
+  }
+  const tex=new T.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping; tex.repeat.set(2,2); tex.encoding=T.sRGBEncoding;
+  return tex;
+}
+function makeFurBump(){
+  const c=document.createElement("canvas"); c.width=c.height=256;
+  const g=c.getContext("2d");
+  g.fillStyle="#808080"; g.fillRect(0,0,256,256);
+  for(let i=0;i<2800;i++){
+    const x=Math.random()*256, y=Math.random()*256, len=5+Math.random()*9;
+    const v=110+Math.floor(Math.random()*45);
+    g.strokeStyle=`rgb(${v},${v},${v})`; g.lineWidth=1;
+    g.beginPath(); g.moveTo(x,y); g.lineTo(x+(Math.random()-.5)*3,y+len); g.stroke();
+  }
+  const tex=new T.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping; tex.repeat.set(2,2);
+  return tex;
+}
+function makeIrisTex(){
+  const c=document.createElement("canvas"); c.width=c.height=128;
+  const g=c.getContext("2d");
+  const gr=g.createRadialGradient(64,64,10,64,64,62);
+  gr.addColorStop(0,"#3a215c"); gr.addColorStop(.45,"#6d44a8"); gr.addColorStop(.82,"#8f67cc"); gr.addColorStop(1,"#2f1a4d");
+  g.fillStyle=gr; g.fillRect(0,0,128,128);
+  for(let i=0;i<40;i++){
+    const a=i/40*Math.PI*2;
+    g.strokeStyle="rgba(255,255,255,0.12)"; g.lineWidth=1.5;
+    g.beginPath(); g.moveTo(64+Math.cos(a)*18,64+Math.sin(a)*18); g.lineTo(64+Math.cos(a)*58,64+Math.sin(a)*58); g.stroke();
+  }
+  const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding; return tex;
+}
+
+const furBump=makeFurBump();
 const mat=(c,r=.75,o={})=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:r,metalness:0,...o});
-const plush=(c,r=.96)=>new T.MeshPhysicalMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:r,metalness:0,sheen:new T.Color("#fff5ee").convertSRGBToLinear(),clearcoat:0});
+const plush=(base,streak,r=.95)=>new T.MeshPhysicalMaterial({
+  map:makeFurTex(base,streak), bumpMap:furBump, bumpScale:.018,
+  roughness:r, metalness:0, sheen:new T.Color("#fff5ee").convertSRGBToLinear(), clearcoat:0
+});
 const ball=new T.SphereGeometry(1,40,28),cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,36),arc=r=>new T.TorusGeometry(r,.028,10,30,Math.PI);
 function add(p,g,m,x=0,y=0,z=0,a=1,b=a,c=a){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(a,b,c);o.castShadow=o.receiveShadow=true;p.add(o);return o}
 const grp=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 
-const fur=plush("#e8be98",.96),white=plush("#fbf4ec",.95),pink=mat("#f38ca6",.65),dark=mat("#1c1118",.25),lip=mat("#9c3352",.55),gold=mat("#f7ca57",.32,{metalness:.55}),violet=mat("#8e64e6",.45,{metalness:.1}),eyeW=mat("#fff",.25),iris=mat("#623d96",.2),blush=mat("#f57c98",.8,{transparent:true,opacity:.45}),glint=new T.MeshBasicMaterial({color:0xffffff});
+const fur=plush("#e8be98","rgba(182,126,84,0.22)",.96);
+const white=plush("#fbf4ec","rgba(210,192,175,0.25)",.95);
+const pink=mat("#f38ca6",.65),dark=mat("#1c1118",.15),lip=mat("#9c3352",.55),gold=mat("#f7ca57",.32,{metalness:.55}),violet=mat("#8e64e6",.45,{metalness:.1});
+const eyeW=mat("#fff",.12,{clearcoat:.6}),iris=new T.MeshPhysicalMaterial({map:makeIrisTex(),roughness:.12,clearcoat:1,clearcoatRoughness:.08});
+const blush=mat("#f57c98",.8,{transparent:true,opacity:.42}),glint=new T.MeshBasicMaterial({color:0xffffff});
 
 W.fog=new T.Fog(0xfff1da,16,42);
-const hemi=new T.HemisphereLight(0xe4f3ff,0x5f8540,.95), sun=new T.DirectionalLight(0xfff1d6,1.45);
+const hemi=new T.HemisphereLight(0xe4f3ff,0x5f8540,.95), sun=new T.DirectionalLight(0xfff1d6,1.5);
 sun.position.set(4,7.5,5.5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.radius=4;
-const rim=new T.DirectionalLight(0xffe6d0,.45);rim.position.set(-4,3,-4);
+const rim=new T.DirectionalLight(0xffe6d0,.65);rim.position.set(-4,4,-4);
 W.add(hemi,sun,rim);
 
 const bun=grp(W);
@@ -278,7 +329,7 @@ for(const s of[-1,1]){const x=s*.31;
  for(const k of[-1,1])add(head,cyl(.006,.006,.4),white,s*.66,.5+k*.07,.7).rotation.z=Math.PI/2+s*k*.18;
  add(eyes,ball,eyeW,x,0,.67,.2,.23,.11);
  const p=grp(eyes,x);pupils.push(p);
- add(p,ball,iris,0,0,.75,.135,.155,.06);add(p,ball,dark,0,0,.795,.085,.1,.035);add(p,ball,glint,.05,.06,.84,.036);add(p,ball,glint,-.04,-.05,.835,.018);
+ add(p,ball,iris,0,0,.75,.138,.158,.06);add(p,ball,dark,0,0,.795,.082,.098,.035);add(p,ball,glint,.05,.06,.84,.038);add(p,ball,glint,-.04,-.05,.835,.018);
  add(joy,arc(.14),dark,x);
  add(head,ball,mat("#9c6e53"),x,1.24,.61,.14,.026,.045).rotation.z=-s*.2;
  add(head,ball,blush,s*.61,.62,.55,.15,.09,.06).rotation.y=s*.7}
@@ -374,7 +425,7 @@ const S={},spr=(k,to,f=120,d=15)=>{const s=S[k]??={x:to,v:0};s.v+=((to-s.x)*f-s.
  const now=[actor.offsetLeft+main.offsetLeft,actor.offsetTop+main.offsetTop-main.scrollTop,actor.clientWidth,actor.clientHeight];
  box=box?box.map((v,i)=>v+(now[i]-v)*(1-Math.exp(-dt*7))):now;
  cam.setViewOffset(box[2],box[3],-box[0],-box[1],vw,vh);
- if(last!=scene){last=scene;since=t;const eve=scene==3;W.fog.color.set(["#fff1da","#f4f9e8","#e6a592"][scene-1]);sun.color.set(eve?"#ffb380":"#fff1d6");sun.intensity=eve?1:1.45;hemi.intensity=eve?.6:.95}
+ if(last!=scene){last=scene;since=t;const eve=scene==3;W.fog.color.set(["#fff1da","#f4f9e8","#e6a592"][scene-1]);sun.color.set(eve?"#ffb380":"#fff1d6");sun.intensity=eve?1:1.5;hemi.intensity=eve?.6:.95}
  cam.position.set(Math.sin(t*.35)*.35,1.5+Math.sin(t*.23)*.08,10.8+2.5*Math.exp(-(t-since)*1.6));cam.lookAt(0,.35,0);
  if(!has("out"))outAt=null;else outAt??=ms;
  if(!has("jump"))jumpAt=null;else jumpAt??=ms;
@@ -431,7 +482,7 @@ const S={},spr=(k,to,f=120,d=15)=>{const s=S[k]??={x:to,v:0};s.v+=((to-s.x)*f-s.
 })(0);
 })()}catch(e){actor.textContent="🐰";actor.style.fontSize="9rem"}
 
-/* typewriter speech bubble for attractive text animation */
+/* typewriter speech bubble */
 function say(t,m="open"){
   clearInterval(typeTimer);
   bubble.textContent="";
