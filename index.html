@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Happy Birthday, Sneha</title>
+<title>Happy Birthday!</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Pacifico&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0a2a;--ink:#3c2060;--card:#fffffff0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -13,6 +13,13 @@ body{background:var(--bg);color:var(--ink);font:500 1.1rem Fredoka,system-ui,san
 main{position:relative;z-index:2;height:100%;overflow:hidden auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:56px 16px 24px;pointer-events:none}
 main>*{flex:none;pointer-events:auto}
 .hide{display:none!important}
+
+/* start name modal */
+#startModal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(15,12,48,.78);backdrop-filter:blur(10px)}
+#startCard{width:min(92vw,400px);background:linear-gradient(135deg,#ffffff,#fff3fa);border:3px solid #ff9ec8;border-radius:28px;padding:28px 22px;box-shadow:0 16px 40px rgba(0,0,0,.35),0 8px 0 #f4b6d8;display:flex;flex-direction:column;gap:14px}
+#startCard h2{font-size:1.7rem;color:#e83e8c}
+#startCard input{width:100%;font:600 1.1rem Fredoka,system-ui,sans-serif;padding:12px 16px;border:2px solid #e2b8ff;border-radius:16px;outline:none;color:#4a1d6b;text-align:center;user-select:text;-webkit-user-select:text}
+#startCard input:focus{border-color:#f0529c;box-shadow:0 0 0 3px #ff9ec844}
 
 #bubble{
   position:relative;
@@ -39,11 +46,14 @@ main>*{flex:none;pointer-events:auto}
 [data-s="3"] #actor{height:37vh}
 #actor canvas{display:block}
 
-button{font:700 1.3rem Fredoka,system-ui,sans-serif;border:0;border-radius:99px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#f0529c,#9b6cf0);padding:15px 34px;box-shadow:0 7px 0 #7443b8}
+button{font:700 1.2rem Fredoka,system-ui,sans-serif;border:0;border-radius:99px;cursor:pointer;color:#fff;background:linear-gradient(90deg,#f0529c,#9b6cf0);padding:14px 28px;box-shadow:0 7px 0 #7443b8}
 button:active{translate:0 5px;box-shadow:0 2px 0 #7443b8}
 button:focus-visible{outline:4px solid #3aa0ff}
 #go{animation:pop .5s both,beat 1.2s .6s infinite}
 @keyframes beat{50%{scale:1.08}}
+#shareBtn{background:linear-gradient(90deg,#1f8fd6,#34d399);box-shadow:0 7px 0 #187a6b;animation:pop .5s both}
+#shareBtn:active{box-shadow:0 2px 0 #187a6b}
+#actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 #mute{position:fixed;z-index:8;right:12px;top:calc(10px + env(safe-area-inset-top,0px));font-size:1rem;padding:9px 16px}
 h1{font-size:clamp(1.9rem,9vw,4.2rem);line-height:1.15;color:#e83e8c;text-shadow:0 3px 0 #fff,0 6px 14px #7b3fa066}
 h1 .w{display:inline-block;white-space:nowrap;margin:0 .14em}
@@ -86,23 +96,76 @@ main{padding-bottom:7vh}
 <div id="sky"></div>
 <canvas id="fx"></canvas>
 <button id="mute">🎵 Music</button>
+
+<div id="startModal" class="hide">
+  <form id="startCard">
+    <h2>Birthday Surprise 🎂</h2>
+    <input id="nameInput" type="text" placeholder="Birthday person's name" maxlength="30" required autocomplete="off">
+    <input id="fromInput" type="text" placeholder="Your name (optional)" maxlength="30" autocomplete="off">
+    <button type="submit">Start Surprise 🚀</button>
+  </form>
+</div>
+
 <main>
 <h1 id="title" class="hide"></h1>
 <div id="who" class="hide"></div>
 <div id="bubble" aria-live="polite">✨</div>
 <div id="actor" role="button" tabindex="0" aria-label="Play with the bunny"></div>
 <i id="cake" class="hide" hidden></i><i id="arms" hidden></i><i id="hat" class="hide" hidden></i>
-<div id="sign" class="hide">With lots of love,<br>From Your Best Friend, Surya ❤️</div>
-<button id="go" class="hide"></button>
+<div id="sign" class="hide"></div>
+<div id="actions">
+  <button id="go" class="hide"></button>
+  <button id="shareBtn" class="hide">🔗 Share Link</button>
+</div>
 </main>
 <div id="wipe">🎁</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const NAME = "Sneha";
+let NAME = "";
+let FROM = "";
 
 const $=id=>document.getElementById(id), R=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
-const body=document.body, bubble=$("bubble"), actor=$("actor"), go=$("go"), COL=["#ff5c9d","#b388ff","#6ec6ff","#ffb38a","#ffd54f"];
+const body=document.body, bubble=$("bubble"), actor=$("actor"), go=$("go"), shareBtn=$("shareBtn"), COL=["#ff5c9d","#b388ff","#6ec6ff","#ffb38a","#ffd54f"];
 let scene=1, run=0, typeTimer=null;
+
+function applyNames(n, f=""){
+  NAME = n.trim();
+  FROM = f.trim();
+  document.title = NAME ? `Happy Birthday, ${NAME}!` : "Happy Birthday!";
+  const sign = $("sign");
+  sign.textContent = "";
+  sign.append(document.createTextNode("With lots of love,"));
+  sign.append(document.createElement("br"));
+  sign.append(document.createTextNode(FROM ? `From ${FROM} ❤️` : "Have an amazing year ahead ❤️"));
+}
+
+function getShareUrl(){
+  const u = new URL(location.href);
+  u.searchParams.set("name", NAME);
+  if(FROM) u.searchParams.set("from", FROM);
+  else u.searchParams.delete("from");
+  return u.toString();
+}
+
+shareBtn.onclick = async () => {
+  const url = getShareUrl();
+  const title = `Happy Birthday, ${NAME}! 🎂`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text: `A special birthday surprise for ${NAME}! 🎉`, url });
+      return;
+    }
+  } catch (e) { if (e.name === "AbortError") return; }
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = url; document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+  }
+  const orig = shareBtn.textContent;
+  shareBtn.textContent = "✅ Link Copied!";
+  setTimeout(() => shareBtn.textContent = orig, 2200);
+};
 
 /* richer music-box / electric-piano audio */
 let AC, out, muted=false;
@@ -137,7 +200,7 @@ $("mute").onclick=()=>{
   if(!AC)return startAudio();
   muted=!muted; out.gain.value=muted?0:1; $("mute").textContent=muted?"🔇 Muted":"🔊 Sound on";
 };
-addEventListener("click",e=>{if(e.target.id!=="mute")startAudio()},true);
+addEventListener("click",e=>{if(e.target.id!=="mute"&&!e.target.closest("#startModal"))startAudio()},true);
 
 /* lightweight pre-rendered flower sprites */
 const flowerPalettes=[
@@ -565,16 +628,16 @@ function button(t){go.textContent=t;go.classList.remove("hide")}
 
 async function scene1(){
   const me=++run; mouthFill("smile"); anim("enter"); boing();
-  await wait(550); if(me!=run)return; say("Hold on... don't scroll yet! 👀","o");
+  await wait(550); if(me!=run)return; say(`Hold on, ${NAME}... don't scroll yet! 👀`,"o");
   await wait(2400); if(me!=run)return; say("Someone REALLY special is waiting inside... ✨");
   button("Let's Go! 🚀");
 }
 async function scene2(){
-  const me=++run; anim("enter"); boing(); say("Ta-daaa! You found me! 🐰");
+  const me=++run; anim("enter"); boing(); say(`Ta-daaa! You found me, ${NAME}! 🐰`);
   const lines=[
     ["Psst... ready for a little secret? 🤔","o","dance"],
     ["Wait no, close your eyes... okay keep them open! 🤭","smile","shake"],
-    ["Today is all about YOU and celebrating your smile! 🎉","open","dance happy"],
+    [`Today is all about YOU, ${NAME}, and celebrating your smile! 🎉`,"open","dance happy"],
     ["Because someone couldn't wait to wish you... 😍","open","dance happy"]
   ];
   for(let i=0;i<lines.length;i++){
@@ -590,14 +653,14 @@ async function scene3(){
   mouthFill("open"); party();
   (function fire(){if(me!=run)return;burst(R(.1,.9)*innerWidth,R(.08,.45)*innerHeight,60,"f");tone(R(80,140),0,.3,"sine",.12,40);setTimeout(fire,R(600,1300))})();
   await wait(2200); if(me!=run)return; bubble.classList.remove("hide");
-  say("Wishing you endless happiness, laughter, success and all the beautiful things in the world!");
-  await wait(3800); if(me!=run)return; $("sign").classList.remove("hide"); button("Watch again 🔁");
+  say(`Wishing you endless happiness, laughter, success and all the beautiful things in the world, ${NAME}!`);
+  await wait(3800); if(me!=run)return; $("sign").classList.remove("hide"); button("Watch again 🔁"); shareBtn.classList.remove("hide");
   await wait(600); $("sign").scrollIntoView({behavior:"smooth",block:"nearest"});
   await wait(3200); if(me==run)say("Psst! Tap the cake to blow out the candles 🕯️","smile");
 }
 
 go.onclick=async()=>{
-  go.classList.add("hide"); run++; boing(); tone(95,0,1.4,"sine",.35,30);
+  go.classList.add("hide"); shareBtn.classList.add("hide"); run++; boing(); tone(95,0,1.4,"sine",.35,30);
   if(scene==1){anim("jump happy");burst(innerWidth/2,innerHeight*.65,80);await wait(1200)}
   $("wipe").textContent=["🎈","🎂","💗"][scene-1]; $("wipe").classList.add("on"); await wait(700);
   scene=scene%3+1; body.dataset.s=scene; anim(); actor.classList.remove("out");
@@ -652,7 +715,25 @@ actor.onclick=tickle;
 actor.onkeydown=e=>{if(e.key=="Enter")tickle(e)};
 
 $("title").innerHTML="HAPPIEST BIRTHDAYYYYY!".split(" ").map((w,j)=>'<span class="w">'+[...w].map((c,i)=>`<i style="animation-delay:${(i+j*9)*.07}s">${c}</i>`).join("")+"</span>").join(" ")+'<br><span class="w">🎂🥳❤️</span>';
-scene1();
+
+/* initialize from URL params or show start form */
+const params = new URLSearchParams(location.search);
+if (params.get("name")) {
+  applyNames(params.get("name"), params.get("from") || "");
+  scene1();
+} else {
+  $("startModal").classList.remove("hide");
+  $("nameInput").focus();
+  $("startCard").onsubmit = (e) => {
+    e.preventDefault();
+    const n = $("nameInput").value.trim();
+    if (!n) return;
+    applyNames(n, $("fromInput").value.trim());
+    $("startModal").classList.add("hide");
+    startAudio();
+    scene1();
+  };
+}
 </script>
 </body>
 </html>
